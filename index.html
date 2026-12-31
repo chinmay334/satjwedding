@@ -7,7 +7,6 @@
 <meta property="og:title" content="Sanket &amp; Anjali | Trushna &amp; Jay">
 <meta property="og:description" content="With joyous hearts, the Prajapati families invite you to their weddings. Tap to open your invitation.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://chinmay334.github.io/satjwedding/">
 <meta property="og:image" content="https://chinmay334.github.io/satjwedding/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -312,7 +311,7 @@ form .link{justify-self:center;margin-top:-14px}
 <div id="maker" hidden><div class="card"><h2>Personal invitation links</h2>
  <p>Write one guest or family on each line, in English letters. Each link opens with their name on the doors.</p>
  <label class="f" for="m-names">Guest names<textarea id="m-names" rows="5" placeholder="Sharma family"></textarea></label>
- <label class="f" for="m-base">Invitation link<input type="text" id="m-base" value="https://chinmay334.github.io/satjwedding/"></label>
+ <label class="f" for="m-base">Invitation link<input type="text" id="m-base" value=""></label>
  <ul id="m-out"></ul><p id="m-say" role="status"></p><button class="btn lite" id="m-close">Close and see the invitation</button></div></div>
 <canvas id="petals" aria-hidden="true"></canvas>
 <button id="snd" aria-pressed="false" aria-label="Music"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe2a6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="#ffe2a6"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
@@ -401,6 +400,8 @@ document.querySelectorAll('.heart').forEach(h=>{
 /* sound. The main music plays as a normal audio file, the surest way on phones (iPhones above all).
    Each scene lays its own light music over it, in the same tempo and scale; small effects are made in the browser. */
 let ac,out,play=false,quiet=false,nz;const SA=138.6,LOOP=26.88,song=new Audio('audio/music.mp3');song.loop=true;song.preload='auto';song.volume=.75;song.setAttribute('playsinline','');
+/* Safari plays a file only from a host that can send parts of it. On a host that can't, hand it the whole file instead. */
+if(/^http/.test(location.protocol))fetch('audio/music.mp3',{headers:{Range:'bytes=0-1'}}).then(async r=>{if(r.status==206||!r.ok)return;const u=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'audio/mpeg'})),t=song.currentTime;song.src=u;if(t)song.currentTime=t;if(play&&!document.hidden)song.play()?.catch(()=>{})}).catch(()=>{});
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 const boot=()=>{if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.gain.value=1.5;const lim=ac.createDynamicsCompressor(),dl=ac.createDelay(1),fb=ac.createGain();dl.delayTime.value=.33;fb.gain.value=.3;out.connect(lim);out.connect(dl);dl.connect(fb).connect(dl);fb.connect(lim);lim.connect(ac.destination);
  nz=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
