@@ -95,7 +95,6 @@ button,.btn{font:inherit;color:inherit;cursor:pointer}
 .show h3 .nm,.show .who .nm{color:#980008}.show .who .nm[aria-label^=S]{color:#923015}
 .show .who .nm{--k:calc(var(--u)*.0165)}.show h3 .nm{--k:calc(var(--u)*.0142)}.show h3{padding:calc(.8*var(--u)) 0}
 #end .nm{--k:calc(var(--u)*.0152)}#end h2{padding:3px 0}
-.two h3 .nm{--k:clamp(.052px,.0048vw,.066px)}.two .who{color:#ffe2a6;margin-top:12px}.two .who .nm{--k:.082px}
 
 /* scrolls */
 .rolls{display:grid;gap:46px;max-width:1120px;margin:auto;justify-items:center}
@@ -145,7 +144,10 @@ button,.btn{font:inherit;color:inherit;cursor:pointer}
 .tick{display:flex;justify-content:center;gap:clamp(8px,2.4vw,24px);margin:30px 0 28px}
 .tick div{width:min(21.5vw,150px);aspect-ratio:1/1.32;border-radius:50% 50% 10px 10px/38% 38% 8px 8px;background:linear-gradient(#fff6e4,#f5d9a8);color:var(--maroon);display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid var(--gilt);box-shadow:0 0 0 5px #7a1016,0 0 0 6px var(--gilt);font-size:clamp(14px,3.6vw,20px);line-height:1.2;padding-top:10px}
 .tick b{font:400 clamp(38px,10vw,74px)/.95 Bellefair,serif}
-#both{position:relative;padding:0 16px clamp(70px,9vw,120px);margin-top:clamp(20px,4vw,50px)}.two{display:grid;gap:44px;max-width:1160px;margin:26px auto 0}.two h3{font-size:clamp(27px,3vw,38px);color:#ffe2a6}.till{font-size:21px;margin-top:4px}.two .tick{margin:20px 0 0}
+#both{position:relative;padding:0 16px clamp(70px,9vw,120px);margin-top:clamp(20px,4vw,50px)}.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:430px;margin:24px auto 30px}
+.pick button{min-height:62px;padding:8px 6px;border-radius:14px;border:1px solid var(--gilt);background:#4a080d99;color:#ffe9c4;line-height:1.15;transition:background .3s,color .3s}.pick b{display:block;font-weight:400;font-size:20px}.pick span{font-size:16px}
+.pick [aria-pressed=true]{background:linear-gradient(#fff6e4,#f5d9a8);color:var(--maroon);box-shadow:0 0 0 3px #7a1016,0 0 0 4px var(--gilt)}
+#one h3{color:#ffe2a6;height:84px;display:grid;place-items:center}#one h3 .nm{--k:.052px}#one .who{color:#ffe2a6;margin-top:12px}#one .who .nm{--k:.082px}.till{font-size:21px;margin-top:8px}#one .tick{margin:20px 0 0}
 
 /* rsvp */
 #rsvp{height:auto;display:block;background:linear-gradient(#2a040855,#2a040833),url(img/velvet-m.webp) 50% 0/cover,var(--maroon);padding-bottom:64px}
@@ -203,7 +205,7 @@ form .link{justify-self:center;margin-top:-14px}
  .sc{align-self:start;padding-top:clamp(30px,6vh,70px)}
  .sheet .gods div{font-size:clamp(13px,1.5vw,16px)}
  .sheet h3{font-size:clamp(42px,5.4vw,58px)}.sheet strong{font-size:clamp(19px,2.1vw,24px)}
- .two{grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,70px)}.two .tick{gap:clamp(8px,1vw,16px)}.two .tick div{width:min(9.6vw,118px);font-size:clamp(13px,1.3vw,18px)}.two .tick b{font-size:clamp(30px,4.2vw,58px)}
+ .pick{grid-template-columns:repeat(4,1fr);max-width:820px}#one h3{height:112px}#one h3 .nm{--k:.066px}
 }
 @media(max-width:759px){.dark{padding-top:max(116px,27vw)!important;background-image:linear-gradient(#2a040855,#2a040833),url(img/velvet-m.webp)}}
 /* screens wider than the picture: the whole picture, once, between two open velvet curtains */
@@ -289,7 +291,7 @@ form .link{justify-self:center;margin-top:-14px}
    <path d="M196 207Q198 196 200 187" stroke="#f4e6cc" stroke-width="5.500" fill="none" stroke-linecap="round"/><path d="M199 191 200 186" stroke="#2a1206" stroke-width="5" stroke-linecap="round"/>
    <g id="flame"><g><path d="M200 112C206 136 222 152 220 172 219 188 210 196 200 196S181 188 180 172C178 152 194 136 200 112Z" fill="url(#fl)"/><path d="M200 160C204 170 208 176 206 184 205 190 203 192 200 192S195 190 194 184C192 176 196 170 200 160Z" fill="#fff" opacity=".85"/><path d="M193 188Q200 197 207 188 205 196 200 196T193 188Z" fill="#5d8bff" opacity=".7"/></g></g>
   </svg></button><p id="lamp" role="status">Tap the diya to light it</p></div>
- <div id="both"><h2 class="up">Counting the days</h2><div class="two" id="count"></div></div>
+ <div id="both"><h2 class="up">Counting the days</h2><div id="count"></div></div>
 </section>
 
 <section class="stage" id="rsvp">
@@ -380,11 +382,14 @@ new IntersectionObserver((l,o)=>l.forEach(e=>{if(e.isIntersecting){o.disconnect(
 
 /* countdown */
 const label=e=>e.n=='Wedding'?`${e.who.replace('&','and')}’s wedding`:e.n;
-$('count').innerHTML=EV.map(e=>`<div class="up"><h3>${title(e)}</h3><p class="who">${pair(e)}</p><p class="till"></p><div class="tick">${['days','hours','minutes','seconds'].map(u=>`<div><b></b>${u}</div>`).join('')}</div></div>`).join('');
-const tick=()=>EV.forEach((e,i)=>{const s=Math.max(0,Math.floor((new Date(e.at)-Date.now())/1000)),box=$('count').children[i];
+$('count').innerHTML=`<div class="pick up" role="group" aria-label="Choose a function">${EV.map((e,i)=>`<button type="button" data-i="${i}"><b>${e.n}</b><span>${e.who.replace('&','&amp;')}</span></button>`).join('')}</div><div id="one" class="up"><h3></h3><p class="who"></p><p class="till"></p><div class="tick">${['days','hours','minutes','seconds'].map(u=>`<div><b></b>${u}</div>`).join('')}</div></div>`;
+let pickd=EV.findIndex(e=>new Date(e.at)>Date.now());if(pickd<0)pickd=EV.length-1; // the next function is open at first
+const tick=()=>{const e=EV[pickd],s=Math.max(0,Math.floor((new Date(e.at)-Date.now())/1000)),box=$('one');
  box.querySelector('.till').textContent=s?`${e.wd}, ${e.d} February 2027`:`${e.n=='Wedding'?'The wedding':e.n} has begun. Thank you for being part of it.`;
- const v=[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60];box.querySelectorAll('b').forEach((b,k)=>b.textContent=v[k])});
-tick();setInterval(tick,1000);
+ const v=[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60];box.querySelectorAll('.tick b').forEach((b,k)=>b.textContent=v[k])};
+const pick=i=>{pickd=i;const e=EV[i],o=$('one');o.querySelector('h3').innerHTML=title(e);o.querySelector('.who').innerHTML=pair(e);document.querySelectorAll('.pick button').forEach((b,k)=>b.setAttribute('aria-pressed',k==i));tick();if(!calm)for(const x of o.children)x.animate?.([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:450,easing:'ease-out'})};
+document.querySelector('.pick').onclick=e=>{const b=e.target.closest('button');if(b){fx.tap();pick(+b.dataset.i)}};
+pick(pickd);setInterval(tick,1000);
 
 /* petals */
 const pc=$('petals'),px=pc.getContext('2d');let P=[],W,H,D;
