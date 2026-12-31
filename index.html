@@ -355,7 +355,7 @@ ring(16,'M200 98C186 84 188 70 200 58 212 70 214 84 200 98Z','',.3);ring(16,'M20
 ring(16,'M180.500 100Q200 74 219.500 100','p',.9);ring(8,'M200 56C174 48 172 22 200 6 228 22 226 48 200 56Z','k',1.2);ring(8,'M200 46C188 40 188 28 200 20 212 28 212 40 200 46Z','',1.5);
 ring(8,'M200 56C174 48 172 22 200 6 228 22 226 48 200 56Z M147 52C128 40 134 22 150 28 162 33 156 48 146 42','p',1.700);
 for(const[q,w]of[[98,0],[104,.2],[146,1]])h+=`<circle pathLength="1" cx="200" cy="200" r="${q}" style="--d:${w}s"/>`;$('ran').innerHTML=h}
-const lamp=()=>{const d=$('days');if(d.classList.contains('lit'))return;d.classList.add('lit');$('lamp').textContent='May this light bless both couples';$('diya').setAttribute('aria-label','The diya is lit');bell();const b=$('diya').getBoundingClientRect();setTimeout(()=>burst(b.left+b.width/2,b.top+b.height*.4,30),500)};
+const lamp=()=>{const d=$('days');if(d.classList.contains('lit'))return;d.classList.add('lit');$('lamp').textContent='May this light bless both couples';$('diya').setAttribute('aria-label','The diya is lit');fx.flame();bell();const b=$('diya').getBoundingClientRect();setTimeout(()=>burst(b.left+b.width/2,b.top+b.height*.4,30),500)};
 $('diya').onclick=lamp;
 /* a guest who scrolls past without tapping still gets the light */
 new IntersectionObserver((l,o)=>l.forEach(e=>{if(e.isIntersecting){o.disconnect();$('days').classList.contains('lit')||lamp()}}),{threshold:.6}).observe($('count'));
@@ -392,32 +392,54 @@ document.querySelectorAll('.heart').forEach(h=>{
   x.fillStyle='#7a1016';x.textAlign='center';x.font='76px Elsie,Georgia,serif';x.fillText('Scratch here',w/2,hh*.46)};
  paint();document.fonts?.ready.then(()=>{if(!n&&!h.classList.contains('done'))paint()});
  const done=()=>{if(h.classList.contains('done'))return;h.classList.add('done');const b=h.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height*.4);chime()};
- const rub=e=>{const b=c.getBoundingClientRect(),X=(e.clientX-b.left)/b.width*w,Y=(e.clientY-b.top)/b.height*hh;x.globalCompositeOperation='destination-out';x.strokeStyle='#000';x.lineWidth=92;x.lineCap='round';x.beginPath();x.moveTo(lx??X,ly??Y);x.lineTo(X+.1,Y);x.stroke();lx=X;ly=Y;
+ const rub=e=>{const b=c.getBoundingClientRect(),X=(e.clientX-b.left)/b.width*w,Y=(e.clientY-b.top)/b.height*hh;x.globalCompositeOperation='destination-out';x.strokeStyle='#000';x.lineWidth=92;x.lineCap='round';x.beginPath();x.moveTo(lx??X,ly??Y);x.lineTo(X+.1,Y);x.stroke();scratch(lx==null?4:Math.hypot(X-lx,Y-ly));lx=X;ly=Y;
   if(++n%8==0){const d=x.getImageData(0,0,w,hh).data;let k=0,z=0;for(let i=3;i<d.length;i+=4*97){k++;if(d[i]<90)z++}if(z/k>.42)done()}};
  c.addEventListener('pointerdown',e=>{on=1;lx=ly=null;try{c.setPointerCapture(e.pointerId)}catch{}rub(e)});
  c.addEventListener('pointermove',e=>on&&rub(e));for(const k of['pointerup','pointercancel'])c.addEventListener(k,()=>on=0);
  h.querySelector('.link').onclick=done;h.reset=()=>{n=0;h.classList.remove('done');paint()}});
 
-/* sound. The music is our own recording, played as a normal audio file: phones play that even where they mute
-   sounds made by the page itself (an iPhone on silent, for one). Bells and chimes are made in the browser. */
-let ac,out,play=false;const SA=138.6,song=new Audio('audio/music.mp3');song.loop=true;song.preload='auto';song.volume=.8;
+/* sound. The main music plays as a normal audio file, the surest way on phones (iPhones above all).
+   Each scene lays its own light music over it, in the same tempo and scale; small effects are made in the browser. */
+let ac,out,play=false,quiet=false,nz;const SA=138.6,LOOP=26.88,song=new Audio('audio/music.mp3');song.loop=true;song.preload='auto';song.volume=.75;song.setAttribute('playsinline','');
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+const boot=()=>{if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.gain.value=1.5;const lim=ac.createDynamicsCompressor(),dl=ac.createDelay(1),fb=ac.createGain();dl.delayTime.value=.33;fb.gain.value=.3;out.connect(lim);out.connect(dl);dl.connect(fb).connect(dl);fb.connect(lim);lim.connect(ac.destination);
+ nz=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
+const wake=f=>{boot();if(!ac||quiet)return;if(ac.state=='running')f();else ac.resume().then(f,()=>{})};
 const tone=(f,t,g,len,parts)=>parts.forEach(([m,a])=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f*m;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*a,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+len/Math.sqrt(m));o.connect(v).connect(out);o.start(t);o.stop(t+len)});
-const boot=()=>{if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.gain.value=1.5;const lim=ac.createDynamicsCompressor(),dl=ac.createDelay(1),fb=ac.createGain();dl.delayTime.value=.33;fb.gain.value=.3;out.connect(lim);out.connect(dl);dl.connect(fb).connect(dl);fb.connect(lim);lim.connect(ac.destination)};
+/* a breath of filtered noise that sweeps from one pitch to another: cloth, paper, wind, flame */
+const air=(f0,f1,len,g,q=.8,at=.35)=>wake(()=>{const t=ac.currentTime+.01,n=ac.createBufferSource(),b=ac.createBiquadFilter(),v=ac.createGain();n.buffer=nz;n.loop=true;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(f1,t+len);v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(g,t+len*at);v.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(b).connect(v).connect(out);n.start(t,Math.random());n.stop(t+len)});
 const SC=[0,2,4,7,9],hz=d=>SA*2**((SC[d%5]+12*Math.floor(d/5))/12);
-const wake=f=>{boot();if(!ac)return;if(ac.state=='running')f();else ac.resume().then(f,()=>{})};
-const mark=on=>{play=on;$('snd').setAttribute('aria-pressed',on)};
-const music=on=>{mark(on);if(!on)song.pause();else song.play().catch(()=>{mark(false)})};
 const bell=(f=620,g=.4)=>wake(()=>tone(f,ac.currentTime+.02,g,3.800,[[1,1],[2.01,.55],[2.98,.4],[4.17,.24],[5.43,.15]]));
 addEventListener('bell',e=>bell(1500-Math.min(36,e.detail)*29,.24+e.detail/36*.2));
-const chime=()=>{if(play)wake(()=>[0,2,4,5,7].forEach((d,i)=>tone(hz(d+10),ac.currentTime+i*.09,.22,1.800,[[1,1],[2,.3]])))};
-$('snd').onclick=()=>music(!play);
-document.addEventListener('visibilitychange',()=>{if(!play)return;if(document.hidden){song.pause();ac?.suspend()}else{song.play().catch(()=>mark(false));ac?.resume()}});
+const chime=()=>wake(()=>[0,2,4,5,7].forEach((d,i)=>tone(hz(d+10),ac.currentTime+i*.09,.22,1.800,[[1,1],[2,.3]])));
+const fx={door:()=>air(90,420,1.8,.5,.7,.5),paper:()=>{air(1800,3800,1.900,.07,.6,.3)},flame:()=>air(240,1100,.7,.35,.6,.2),tap:()=>wake(()=>tone(820,ac.currentTime+.005,.16,.12,[[1,1],[2.7,.4]])),
+ send:()=>{air(420,4200,.65,.3,1.200,.7);wake(()=>[5,7,9,12].forEach((d,i)=>tone(hz(d+5),ac.currentTime+.5+i*.11,.24,1.600,[[1,1],[2,.35],[3,.12]])))}};
+/* scratching: grit that follows how fast the finger moves */
+let gr;const scratch=v=>wake(()=>{if(!gr){const n=ac.createBufferSource(),b=ac.createBiquadFilter(),h=ac.createBiquadFilter(),g=ac.createGain();n.buffer=nz;n.loop=true;b.type='bandpass';b.frequency.value=2600;b.Q.value=.7;h.type='highpass';h.frequency.value=900;g.gain.value=0;n.connect(b).connect(h).connect(g).connect(out);n.start();gr={b,g}}
+ const t=ac.currentTime;gr.g.gain.cancelScheduledValues(t);gr.g.gain.setTargetAtTime(Math.min(.34,.07+v*.012),t,.012);gr.g.gain.setTargetAtTime(0,t+.06,.04);gr.b.frequency.setTargetAtTime(1900+Math.min(v,40)*55,t,.02)});
+/* the light layer of the scene on screen */
+const ORDER=['letter','dayro','mandap','letter','bhajan','utsav'],buf={};let want=null,cur=null;
+const fetchLayer=n=>buf[n]??=fetch(`audio/${n}.mp3`).then(r=>r.arrayBuffer()).then(a=>new Promise((y,x)=>ac.decodeAudioData(a,y,x))).catch(()=>{delete buf[n]});
+const drop=(c,k=.45)=>{if(!c)return;const t=ac.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,k);try{c.s.stop(t+k*6)}catch{}};
+const lay=async()=>{if(!ac)return;const n=play&&!document.hidden?want:null;if(cur&&cur.n!=n){drop(cur);cur=null}if(!n||cur)return;const b=await fetchLayer(n);if(!b||want!=n||!play||document.hidden||cur||ac.state!='running')return;
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=.2+LOOP;g.gain.value=0;s.connect(g).connect(ac.destination);const t=ac.currentTime+.05,o=(song.currentTime+.05)%LOOP;s.start(t,.2+o);g.gain.setTargetAtTime(1,t,.7);cur={n,s,g,t,o}};
+const scene=n=>{want=n;if(ac&&n){fetchLayer(n);const k=ORDER[ORDER.indexOf(n)+1];if(k)fetchLayer(k)}lay()};
+setInterval(()=>{if(!play||!ac||document.hidden)return;if(cur){let d=((cur.o+ac.currentTime-cur.t)-song.currentTime)%LOOP;if(d>LOOP/2)d-=LOOP;if(d<-LOOP/2)d+=LOOP;if(Math.abs(d)>.07&&!song.seeking){drop(cur,.08);cur=null}}lay()},3000);
+const mark=on=>{$('snd').setAttribute('aria-pressed',on)};
+song.addEventListener('playing',()=>{mark(true);lay()});song.addEventListener('pause',()=>{mark(false);lay()});
+const music=on=>{play=on;if(!on){song.pause();lay();return}const p=song.play();p&&p.catch(()=>{})};
+/* some phones refuse the first try: ask again on the next touches until it really plays */
+for(const k of['touchend','click'])document.addEventListener(k,()=>{if(play&&song.paused&&!document.hidden)song.play()?.catch(()=>{});if(ac&&!quiet&&ac.state!='running'&&!document.hidden)ac.resume().catch(()=>{})},{capture:true,passive:true});
+$('snd').onclick=()=>{const on=song.paused;quiet=!on;music(on);if(on)boot()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){song.pause();lay();ac?.suspend()}else{ac?.resume().catch(()=>{});if(play)song.play()?.catch(()=>{})}});
+document.addEventListener('click',e=>{if(e.target.closest('.btn,.link,.opts label,#cue')&&!e.target.closest('#save,#send,#th-wa,#showr'))fx.tap()});
+const ear=new IntersectionObserver(l=>l.forEach(e=>{const n=e.target.matches('.chap')?'letter':e.target.matches('.show')?e.target.querySelector('.art').dataset.live:null;if(e.isIntersecting)scene(n)}),{rootMargin:'-50% 0px -50% 0px'});
+document.querySelectorAll('#hero,.chap,.show,#days,#rsvp,#end').forEach(e=>ear.observe(e));
 
 /* reveal on scroll */
 const rolls=[...document.querySelectorAll('.roll')],meas=()=>rolls.forEach(r=>r.style.setProperty('--h',r.querySelector('.sheet').offsetHeight+'px'));
 meas();document.fonts?.ready.then(meas);addEventListener('resize',meas);
-const eye=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');eye.unobserve(e.target)}}),{rootMargin:'0px 0px -14% 0px'});
+const eye=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');if(e.target.matches('.roll')&&document.body.classList.contains('open'))fx.paper();eye.unobserve(e.target)}}),{rootMargin:'0px 0px -14% 0px'});
 document.querySelectorAll('.up,.roll').forEach(e=>eye.observe(e));
 
 /* entrance */
@@ -425,7 +447,7 @@ const gate=$('gate');
 /* a link ending in #dear-Sharma-family greets that guest by name */
 const guest=(location.hash.match(/^#dear-([A-Za-z0-9-]{1,60})$/i)||[])[1]?.replace(/-+/g,' ').trim();
 if(guest){$('dear').textContent=`Dear ${guest},`;$('dear').hidden=false;$('plaque').classList.add('to');gate.setAttribute('aria-label',`Dear ${guest}, open the invitation`);$('r-name').value=guest}
-const open=(sound)=>{gate.classList.add('go');root.classList.remove('shut');document.querySelector('main').inert=false;document.body.classList.add('open');shower();if(sound){music(true);bell()}setTimeout(()=>gate.style.display='none',calm?50:2900)};
+const open=(sound)=>{gate.classList.add('go');root.classList.remove('shut');document.querySelector('main').inert=false;document.body.classList.add('open');shower();if(sound){music(true);bell();fx.door()}setTimeout(()=>gate.style.display='none',calm?50:2900)};
 gate.onclick=()=>{if(!gate.classList.contains('go'))open(true)};
 document.querySelector('main').inert=true;
 $('showr').onclick=()=>{chime();for(let k=0;k<4;k++)setTimeout(()=>{if(!calm)for(let i=0;i<34;i++)P.push(petal(Math.random()*W,-20-Math.random()*160,(Math.random()-.5)*1.4,1+Math.random()*2.4,1))},k*420)};
@@ -451,7 +473,7 @@ const msg=()=>{const yes=$('r-yes').checked,n=$('r-name').value.trim(),w=$('r-wi
 const sync=()=>{const y=$('r-yes').checked;$('which').hidden=$('many').hidden=!y;$('many').style.display=y?'':'none';$('send').href=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg())}`};
 const ok=()=>{let m='',f;if(!$('r-name').value.trim()){m='Please add your name.';f='r-name'}else if($('r-yes').checked&&!EV.some(e=>$('r-'+e.id).checked)){m='Please choose at least one function.';f='r-dayro'}$('err').textContent=m;if(f)$(f).focus();return!m};
 $('form').addEventListener('input',()=>{sync();$('err').textContent=''});$('form').onsubmit=e=>{e.preventDefault();if(API)$('save').click()};
-$('send').onclick=e=>{sync();if(!ok())e.preventDefault();else{$('err').textContent='WhatsApp opens with your reply written. Press send there.';burst(innerWidth/2,innerHeight*.5)}};
+$('send').onclick=e=>{sync();if(!ok())e.preventDefault();else{$('err').textContent='WhatsApp opens with your reply written. Press send there.';fx.send();burst(innerWidth/2,innerHeight*.5)}};
 $('copy').onclick=async()=>{if(!ok())return;try{await navigator.clipboard.writeText(msg());$('err').textContent='Copied. Paste it to the family in any app.'}catch{$('err').textContent='Copying was blocked here. Please use the WhatsApp button.'}};
 /* with the reply sheet connected, the reply is saved there first, then WhatsApp is offered */
 if(API){
@@ -462,7 +484,7 @@ if(API){
  $('save').onclick=async()=>{if(!ok())return;const b=$('save'),yes=$('r-yes').checked,name=$('r-name').value.trim();b.disabled=true;b.textContent='Sending…';$('err').textContent='';
   try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a:'reply',id,name,coming:yes,events:yes?EV.filter(e=>$('r-'+e.id).checked).map(e=>e.id):[],guests:yes?parseInt($('r-guests').value):0,wish:$('r-wish').value.trim()})});const j=await r.json();if(!j.ok)throw 0;
    sync();$('th-h').textContent=`Thank you, ${name}`;$('th-p').textContent=yes?'Your reply has reached the family. We look forward to celebrating with you.':'Your reply has reached the family. Thank you for your blessings.';$('th-wa').href=$('send').href;
-   $('form').hidden=true;$('thanks').hidden=false;$('thanks').focus({preventScroll:true});$('thanks').scrollIntoView({block:'center'});burst(innerWidth/2,innerHeight*.45,60);chime()
+   $('form').hidden=true;$('thanks').hidden=false;$('thanks').focus({preventScroll:true});$('thanks').scrollIntoView({block:'center'});burst(innerWidth/2,innerHeight*.45,60);fx.send()
   }catch{$('err').textContent='The reply could not be sent just now. Please try again, or use WhatsApp below.';$('send').hidden=false}
   b.disabled=false;b.textContent='Send my reply'};
  $('th-edit').onclick=()=>{$('thanks').hidden=true;$('form').hidden=false;$('form').scrollIntoView()}}
