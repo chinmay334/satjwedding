@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Family panel</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bellefair&family=Elsie&display=swap">
+<style>
+:root{--maroon:#7a1016;--red:#a3141b;--cream:#fff6e4;--ink:#3b1a12;--gold:#b98a35;--gilt:#eccb7d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color-scheme:light;background:var(--maroon) url(img/velvet-m.webp) 50% 0/cover fixed;color:var(--ink);font:19px/1.4 Bellefair,Georgia,serif}
+main{max-width:1000px;margin:auto;padding:28px 16px 60px;display:grid;gap:18px}
+h1,h2{font-family:Elsie,Georgia,serif;font-weight:400;margin:0;line-height:1.1;text-wrap:balance}h1{color:#ffe2a6;font-size:36px;text-align:center}h2{color:var(--red);font-size:26px}
+p{margin:0}.card{background:var(--cream);border:1px solid var(--gold);border-radius:12px;padding:22px clamp(16px,4vw,32px);display:grid;gap:14px}
+#in{max-width:440px;width:100%;margin:auto}
+label{display:grid;gap:5px}input,select{font:18px/1.4 Bellefair,serif;color:var(--ink);background:#fffdf7;border:1px solid #b98a3599;border-radius:8px;padding:9px 13px;width:100%;min-height:48px}
+button{font:18px/1.2 Bellefair,serif;cursor:pointer;min-height:46px;padding:6px 22px;border-radius:99px;border:1px solid var(--gilt);background:linear-gradient(#a8171e,#7a1016);color:#fff3da}
+button.lite{background:none;border-color:var(--gold);color:var(--maroon)}button:disabled{opacity:.6}:focus-visible{outline:3px solid #ef8f1b;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row label{flex:1 1 220px}.say{min-height:1.4em;color:var(--red)}
+#sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#sum div{background:#fffdf7;border:1px solid #b98a3566;border-radius:8px;padding:10px 14px;line-height:1.2}#sum b{display:block;font-weight:400;font-size:36px;line-height:1;color:var(--red)}
+ul{list-style:none;margin:0;padding:0;display:grid}li{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 0;border-top:1px solid #b98a3555;overflow-wrap:anywhere}li h3{margin:0;font:400 22px/1.15 Elsie,serif;color:var(--maroon)}li p{grid-column:1}li button{grid-column:2;grid-row:1/span 2;align-self:start;min-height:44px;padding:4px 16px;font-size:16px}li .t{font-size:16px;opacity:.75}
+</style></head><body><main>
+<h1>Family panel</h1>
+<form class="card" id="in"><h2>Sign in</h2><label for="code">Passcode<input id="code" type="password" autocomplete="current-password" required></label><button id="go">Open the panel</button><p class="say" id="say" role="alert"></p></form>
+<div id="panel" hidden style="display:grid;gap:18px">
+ <form class="card" id="num"><h2>Family WhatsApp number</h2><p>Guests’ WhatsApp messages open to this number.</p>
+  <div class="row"><label for="n">Number with country code<input id="n" type="tel" inputmode="tel" placeholder="+91 98765 43210"></label><button>Save number</button></div><p class="say" id="nsay" role="status"></p></form>
+ <section class="card"><h2>Guests expected</h2><div id="sum"></div></section>
+ <section class="card"><h2 id="cnt">Replies</h2>
+  <div class="row"><label for="f">Show<select id="f"><option value="">Everyone</option><option value="yes">Coming</option><option value="no">Not coming</option><option value="dayro">Dayro, 10 February</option><option value="mandap">Sanket and Anjali’s wedding, 12 February</option><option value="bhajan">Bhajan Jamming, 13 February</option><option value="utsav">Trushna and Jay’s wedding, 15 February</option></select></label><label for="q">Find a name<input id="q" type="search"></label></div>
+  <div class="row"><button type="button" class="lite" id="re">Refresh</button><button type="button" class="lite" id="csv">Download as Excel sheet (CSV)</button><button type="button" class="lite" id="out">Sign out</button></div>
+  <p class="say" id="lsay" role="status"></p><ul id="list"></ul></section>
+</div></main>
+<script src="config.js"></script>
+<script>
+{const $=i=>document.getElementById(i),API=self.REPLY_API||'',EV={dayro:'Dayro',mandap:'Sanket and Anjali’s wedding',bhajan:'Bhajan Jamming',utsav:'Trushna and Jay’s wedding'};
+let code='',data=[];
+const WHY={code:'That passcode is not right.',wait:'Too many wrong tries. Please wait 10 minutes.',number:'Please write the full number with country code, such as +91 98765 43210.'};
+const ask=async o=>{if(!API)throw'The reply sheet is not connected yet.';let j;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({...o,code})});j=await r.json()}catch{throw'Could not reach the reply sheet. Please check the internet and try again.'}if(!j.ok)throw WHY[j.why]||'Something went wrong. Please try again.';data=j.replies;show(j.number);return j};
+const el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+const picked=()=>{const f=$('f').value,q=$('q').value.trim().toLowerCase();return data.filter(r=>(!f||(f=='yes'?r.coming:f=='no'?!r.coming:r.events.includes(f)))&&r.name.toLowerCase().includes(q))};
+const list=()=>{const l=picked();$('cnt').textContent=`Replies (${l.length})`;$('list').replaceChildren(...l.map(r=>{const li=document.createElement('li');li.append(el('h3',r.name));
+  const b=el('button','Delete','lite');b.type='button';b.setAttribute('aria-label',`Delete the reply from ${r.name}`);let sure=0;b.onclick=async()=>{if(!sure){sure=1;b.textContent='Tap again to delete';setTimeout(()=>{sure=0;b.textContent='Delete'},4000);return}b.disabled=true;try{await ask({a:'delete',id:r.id});$('lsay').textContent=`Deleted the reply from ${r.name}.`}catch(e){$('lsay').textContent=e;b.disabled=false}};li.append(b);
+  li.append(el('p',r.coming?`Coming, ${r.guests}${r.guests>=10?' or more':''} ${r.guests==1?'guest':'guests'}: ${r.events.map(x=>EV[x]||x).join(', ')}`:'Not coming, sends blessings'));if(r.wish)li.append(el('p',`“${r.wish}”`));li.append(el('p',new Date(r.at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}),'t'));return li}));
+ if(!l.length)$('list').append(el('li',data.length?'No reply matches.':'No replies yet. They will appear here as guests answer.'))};
+const show=n=>{if(document.activeElement!=$('n'))$('n').value=n?'+'+n:'';const yes=data.filter(r=>r.coming);$('sum').replaceChildren(...Object.entries(EV).map(([k,v])=>{const d=document.createElement('div');d.append(el('b',yes.filter(r=>r.events.includes(k)).reduce((s,r)=>s+r.guests,0)),v);return d}));list()};
+const enter=async()=>{const b=$('go');b.disabled=true;$('say').textContent='';try{await ask({a:'list'});try{sessionStorage.setItem('fp',code)}catch{}$('in').hidden=true;$('panel').hidden=false}catch(e){$('say').textContent=e}b.disabled=false};
+$('in').onsubmit=e=>{e.preventDefault();code=$('code').value.trim();enter()};
+$('num').onsubmit=async e=>{e.preventDefault();let n=$('n').value.replace(/\D/g,'').replace(/^0+/,'');if(n.length==10)n='91'+n;$('nsay').textContent='Saving…';$('n').blur();try{document.activeElement.blur();await ask({a:'number',number:n});$('nsay').textContent=n?'Saved. Guests’ messages now go to this number.':'Number removed. Guests will choose the contact themselves.'}catch(x){$('nsay').textContent=x}};
+$('f').oninput=$('q').oninput=list;$('re').onclick=async()=>{$('lsay').textContent='Refreshing…';try{await ask({a:'list'});$('lsay').textContent='Up to date.'}catch(e){$('lsay').textContent=e}};
+$('out').onclick=()=>{try{sessionStorage.removeItem('fp')}catch{}location.reload()};
+$('csv').onclick=()=>{const c=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};const t='\ufeff'+[['Name','Coming','Guests',...Object.values(EV),'Wishes','Received'],...picked().map(r=>[r.name,r.coming?'Yes':'No',r.guests,...Object.keys(EV).map(k=>r.events.includes(k)?'Yes':''),r.wish,new Date(r.at).toLocaleString('en-IN')])].map(r=>r.map(c).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='wedding-replies.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+try{code=sessionStorage.getItem('fp')||''}catch{}if(code)enter();if(!API)$('say').textContent='The reply sheet is not connected yet.'}
+</script></body></html>
