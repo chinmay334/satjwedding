@@ -398,19 +398,21 @@ document.querySelectorAll('.heart').forEach(h=>{
  c.addEventListener('pointermove',e=>on&&rub(e));for(const k of['pointerup','pointercancel'])c.addEventListener(k,()=>on=0);
  h.querySelector('.link').onclick=done;h.reset=()=>{n=0;h.classList.remove('done');paint()}});
 
-/* music: an original slow santoor over a tanpura drone, made in the browser */
-let ac,out,timer,nextT=0,beat=0,play=false;const SA=138.6;
+/* sound. The music is our own recording, played as a normal audio file: phones play that even where they mute
+   sounds made by the page itself (an iPhone on silent, for one). Bells and chimes are made in the browser. */
+let ac,out,play=false;const SA=138.6,song=new Audio('audio/music.mp3');song.loop=true;song.preload='auto';song.volume=.8;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 const tone=(f,t,g,len,parts)=>parts.forEach(([m,a])=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f*m;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*a,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+len/Math.sqrt(m));o.connect(v).connect(out);o.start(t);o.stop(t+len)});
-const boot=()=>{if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.gain.value=.55;const dl=ac.createDelay(1),fb=ac.createGain();dl.delayTime.value=.33;fb.gain.value=.34;out.connect(ac.destination);out.connect(dl);dl.connect(fb).connect(dl);fb.connect(ac.destination)};
-const SC=[0,2,4,7,9],TUNE=[7,,8,9,,8,7,,5,,7,5,4,,,,5,,7,8,,10,9,,8,7,,5,7,,,,4,,5,7,,5,4,,2,,4,2,0,,,,2,4,5,,7,,8,7,5,4,,2,0,,,,];
-const hz=d=>SA*2**((SC[d%5]+12*Math.floor(d/5))/12);
-const sched=()=>{while(nextT<ac.currentTime+1.2){if(nextT<ac.currentTime)nextT=ac.currentTime+.05;const b=beat%64;if(beat%4==0)tone(SA*[.75,1,1,.5][beat/4%4],nextT,.1,4.2,[[1,.7],[2,.5],[3,.35],[4,.2],[5,.12]]);if(TUNE[b]!=null){const f=hz(TUNE[b]+2);tone(f,nextT,.15,2.300,[[1,1],[2,.42],[3.01,.2],[4.02,.1]]);tone(f,nextT+.07,.05,1.200,[[1,1],[2,.4]])}nextT+=.42;beat++}};
-const music=on=>{boot();if(!ac)return;play=on;$('snd').setAttribute('aria-pressed',on);clearInterval(timer);if(on){ac.resume();nextT=ac.currentTime+.2;sched();timer=setInterval(sched,400)}};
-const bell=(f=620,g=.22)=>{boot();if(ac){ac.resume();tone(f,ac.currentTime+.02,g,3.800,[[1,1],[2.01,.55],[2.98,.4],[4.17,.24],[5.43,.15]])}};
-addEventListener('bell',e=>bell(1500-Math.min(36,e.detail)*29,.1+e.detail/36*.12));
-const chime=()=>{if(play)[0,2,4,5,7].forEach((d,i)=>tone(hz(d+10),ac.currentTime+i*.09,.1,1.800,[[1,1],[2,.3]]))};
+const boot=()=>{if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.gain.value=1.5;const lim=ac.createDynamicsCompressor(),dl=ac.createDelay(1),fb=ac.createGain();dl.delayTime.value=.33;fb.gain.value=.3;out.connect(lim);out.connect(dl);dl.connect(fb).connect(dl);fb.connect(lim);lim.connect(ac.destination)};
+const SC=[0,2,4,7,9],hz=d=>SA*2**((SC[d%5]+12*Math.floor(d/5))/12);
+const wake=f=>{boot();if(!ac)return;if(ac.state=='running')f();else ac.resume().then(f,()=>{})};
+const mark=on=>{play=on;$('snd').setAttribute('aria-pressed',on)};
+const music=on=>{mark(on);if(!on)song.pause();else song.play().catch(()=>{mark(false)})};
+const bell=(f=620,g=.4)=>wake(()=>tone(f,ac.currentTime+.02,g,3.800,[[1,1],[2.01,.55],[2.98,.4],[4.17,.24],[5.43,.15]]));
+addEventListener('bell',e=>bell(1500-Math.min(36,e.detail)*29,.24+e.detail/36*.2));
+const chime=()=>{if(play)wake(()=>[0,2,4,5,7].forEach((d,i)=>tone(hz(d+10),ac.currentTime+i*.09,.22,1.800,[[1,1],[2,.3]])))};
 $('snd').onclick=()=>music(!play);
-document.addEventListener('visibilitychange',()=>{if(!ac||!play)return;if(document.hidden){clearInterval(timer);ac.suspend()}else music(true)});
+document.addEventListener('visibilitychange',()=>{if(!play)return;if(document.hidden){song.pause();ac?.suspend()}else{song.play().catch(()=>mark(false));ac?.resume()}});
 
 /* reveal on scroll */
 const rolls=[...document.querySelectorAll('.roll')],meas=()=>rolls.forEach(r=>r.style.setProperty('--h',r.querySelector('.sheet').offsetHeight+'px'));
@@ -423,7 +425,7 @@ const gate=$('gate');
 /* a link ending in #dear-Sharma-family greets that guest by name */
 const guest=(location.hash.match(/^#dear-([A-Za-z0-9-]{1,60})$/i)||[])[1]?.replace(/-+/g,' ').trim();
 if(guest){$('dear').textContent=`Dear ${guest},`;$('dear').hidden=false;$('plaque').classList.add('to');gate.setAttribute('aria-label',`Dear ${guest}, open the invitation`);$('r-name').value=guest}
-const open=(sound)=>{gate.classList.add('go');root.classList.remove('shut');document.querySelector('main').inert=false;document.body.classList.add('open');shower();if(sound){bell();setTimeout(()=>music(true),900)}setTimeout(()=>gate.style.display='none',calm?50:2900)};
+const open=(sound)=>{gate.classList.add('go');root.classList.remove('shut');document.querySelector('main').inert=false;document.body.classList.add('open');shower();if(sound){music(true);bell()}setTimeout(()=>gate.style.display='none',calm?50:2900)};
 gate.onclick=()=>{if(!gate.classList.contains('go'))open(true)};
 document.querySelector('main').inert=true;
 $('showr').onclick=()=>{chime();for(let k=0;k<4;k++)setTimeout(()=>{if(!calm)for(let i=0;i<34;i++)P.push(petal(Math.random()*W,-20-Math.random()*160,(Math.random()-.5)*1.4,1+Math.random()*2.4,1))},k*420)};
