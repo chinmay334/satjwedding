@@ -23,7 +23,7 @@ void main(){
   for(int i=0;i<4;i++){vec2 e=(id-uK[i].xy);a+=uK[i].w*.4*step(dot(e,e),.01);}
   a*=m;float s=sin(a),k=cos(a);vec2 r=vec2(k*d.x-s*d.y,s*d.x+k*d.y)/u+o;
   vec3 D=texture2D(uP,r).rgb;gl_FragColor=D.r+D.g+D.b<.012?vec4(0.):vec4(D,1.);return;}
- vec2 w=vec2(v.x*uX,v.y);if(uC>.5){float m=mod(.5+(v.x-.5)*uX+4.,2.);w.x=1.-abs(1.-m);}vec2 p=w*uS;
+ vec2 w=vec2(v.x*uX,v.y);if(uC>.5){float m=mod(.5+(v.x-.5)*uX+4.,2.);w.x=1.-abs(1.-m);}else w.x=fract(w.x);vec2 p=w*uS;
  float mx=clamp(w.x*.5,.0008,.4992);
  vec3 A=texture2D(uM,vec2(mx,w.y)).rgb,B=texture2D(uM,vec2(mx+.5,w.y)).rgb;
  float ph=A.g*6.28*1.6,o=swing(ph-p.y*.004);
@@ -34,7 +34,7 @@ void main(){
  off+=A.b*4.*br*(.75+.35*sin(t*.43+p.x*.006));
  float f=B.g;off.x+=f*(1.1*sin(t*7.3+p.x*.4+p.y*.22)+.7*sin(t*11.9+p.y*.35));off.y+=f*1.1*sin(t*5.7+p.x*.3);
  float wa=B.r;off.x+=wa*.9*sin(p.y*.35-t*7.);
- vec2 q=(p-off)/uS;vec4 c=texture2D(uP,vec2(q.x,q.y));
+ vec2 q=(p-off)/uS;vec4 c=texture2D(uP,vec2(uC>.5?q.x:fract(q.x),q.y));
  if(c.r+c.g+c.b<.012){gl_FragColor=vec4(0.);return;} /* a phone short of memory hands back black: let the still picture show instead */
  if(wa>.02){float s=n(vec2(p.x*.55,p.y*.075-t*2.6)),s2=n(vec2(p.x*1.1+9.,p.y*.16-t*4.3));
   c.rgb+=wa*(vec3(.62,.68,.7)*smoothstep(.5,.85,s*.6+s2*.45)-vec3(.13,.1,.08)*smoothstep(.5,.2,s));}
@@ -53,7 +53,7 @@ class Live {
   if (this.on || this.dead) return; this.on = true; const my = this.turn = (this.turn || 0) + 1;
   try {
    const img = this.el.querySelector('img'), door = this.kind == 'door', pel = this.kind == 'pelmet';
-   const src = door ? 'img/bells.webp' : pel ? 'img/pelmet.webp' : null;
+   const src = door ? 'img/bells.webp' : pel ? 'img/toran.webp' : null;
    const pic = src ? await load(src) : (img.loading = 'eager', await img.decode(), img);
    const map = door ? null : await load(`img/live-${this.kind}.png`);
    if (!this.on || my != this.turn) return;
@@ -73,16 +73,16 @@ class Live {
    if (gl.getError() || gl.isContextLost()) throw Error('no room for the picture');
    const U = this.U = n => gl.getUniformLocation(pr, n);
    gl.uniform1i(U('uP'), 0); gl.uniform1i(U('uM'), 1); gl.uniform1f(U('uO'), door ? 1 : 0); gl.uniform1f(U('uC'), door || pel ? 0 : 1);
-   gl.uniform2f(U('uS'), pel ? 1452 : 726, pel ? 170 : 1122); this.S = pel ? [1452, 170] : [726, 1122];
+   gl.uniform2f(U('uS'), pel ? 1452 : 726, pel ? 236 : 1122);
    this.uT = U('uT'); this.uK = U('uK[0]'); this.uX = U('uX'); this.uG = U('uG');
-   this.size(); this.el.append(c); this.draw(performance.now()); live.add(this); go();
+   this.size(); this.el.append(c); this.draw(performance.now()); live.add(this); if (pel) this.el.style.backgroundImage = 'none'; go(); // the strip is see-through: only one copy may show
   } catch (e) {if (my != this.turn) return; this.dead = true; this.stop(); console.info('still picture kept:', this.kind, String(e.message || e))}
  }
  size() {
   const w = this.el.offsetWidth, h = this.el.offsetHeight; if (!w || !h) return;
   this.w = w; this.h = h; const c = this.c, W = Math.round(Math.min(w * (devicePixelRatio || 1), 2048) * slow);
   c.width = W; c.height = Math.round(W * h / w); this.gl.viewport(0, 0, c.width, c.height);
-  const im = this.el.querySelector('img'); this.x = this.kind == 'pelmet' ? (innerWidth < 760 ? .5 : 1) : im ? w / im.offsetWidth : 1; this.gl.uniform1f(this.uX, this.x);
+  const im = this.el.querySelector('img'); this.x = this.kind == 'pelmet' ? (innerWidth < 760 ? .5 : innerWidth < 1150 ? 1 : 1.5) : im ? w / im.offsetWidth : 1; this.gl.uniform1f(this.uX, this.x);
   if (this.kind == 'door') {const cw = w / Math.max(2, Math.round(w / 96)); this.g = [w / cw, h / (cw * 436 / 213)]; this.gl.uniform2f(this.uG, ...this.g)}
  }
  draw(now) {
@@ -98,7 +98,7 @@ class Live {
   this.k.forEach((k, i) => {const s = (now - k.t) / 1000; K.set([k.x, k.y, k.r, 1.5 * Math.sin(s * 5.2) * Math.exp(-s * .75)], i * 4)});
   gl.uniform4fv(this.uK, K); gl.drawArrays(gl.TRIANGLES, 0, 3);
  }
- stop() {this.on = false; live.delete(this); this.c?.remove(); try {this.gl?.getExtension('WEBGL_lose_context')?.loseContext()} catch {} this.c = this.gl = null}
+ stop() {this.on = false; live.delete(this); if (this.kind == 'pelmet') this.el.style.backgroundImage = ''; this.c?.remove(); try {this.gl?.getExtension('WEBGL_lose_context')?.loseContext()} catch {} this.c = this.gl = null}
  /* which bell is under this point? */
  hit(cx, cy) {
   const r = this.el.getBoundingClientRect(), pw = this.el.querySelector('img').offsetWidth, X = 1 - Math.abs(1 - ((cx - r.left - r.width / 2) / pw + 4.5) % 2), Y = (cy - r.top) / r.height;

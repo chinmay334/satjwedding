@@ -33,10 +33,10 @@ button,.btn{font:inherit;color:inherit;cursor:pointer}
 .btn.lite{background:#fff6e4e8;color:var(--maroon);border-color:var(--gold)}
 .band{position:relative;padding:clamp(84px,11vw,130px) max(5vw,16px) clamp(64px,8vw,110px);text-align:center}
 .wrap{max-width:1180px;margin:auto}
-.dark{background:linear-gradient(#2a040855,#2a040833),url(img/velvet.webp) 50% 0/cover,var(--maroon);color:#fff0d2;padding-top:clamp(116px,14vw,210px)!important}
+.dark{background:linear-gradient(#2a040855,#2a040833),url(img/velvet.webp) 50% 0/cover,var(--maroon);color:#fff0d2;padding-top:calc(16.3vw + 24px)!important}
 .dark>h2,.dark>p,.intro{text-shadow:0 2px 10px #1c0206,0 0 2px #1c0206}
 .dark h2{color:#ffe2a6}
-.pelmet{position:absolute;left:0;right:0;top:0;aspect-ratio:726/170;background:url(img/pelmet.webp) 0 0/200% auto;z-index:1;pointer-events:none}
+.pelmet{position:absolute;left:0;right:0;top:0;aspect-ratio:726/236;background:url(img/toran.webp) 0 0/200% auto repeat-x;z-index:1;pointer-events:none}
 .orn{display:block;width:min(270px,70%);height:18px;margin:14px auto}
 
 /* entrance */
@@ -70,7 +70,7 @@ button,.btn{font:inherit;color:inherit;cursor:pointer}
 .art[data-live=home]{background:#f6dcb6 url(img/home-540.webp) 0 0/100% 100%}.art[data-live=dayro]{background:#f6dcb6 url(img/dayro-540.webp) 0 0/100% 100%}.art[data-live=mandap]{background:#f6dcb6 url(img/mandap-540.webp) 0 0/100% 100%}.art[data-live=bhajan]{background:#f6dcb6 url(img/bhajan-540.webp) 0 0/100% 100%}.art[data-live=utsav]{background:#f6dcb6 url(img/utsav-540.webp) 0 0/100% 100%}
 .live{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stage .txt{position:relative;z-index:2;pointer-events:none}.stage .txt :is(a,button,canvas){pointer-events:auto}
-#hero{padding-top:calc(16*var(--u))}
+#hero{padding-bottom:calc(3*var(--u))} /* centred on the open part of the painting, clear of the button below */
 #hero .god{width:max(56px,calc(14*var(--u)));margin:0 auto 2px}
 #hero .bless{font-size:max(16px,calc(3.6*var(--u)));color:var(--maroon)}
 .pairs{display:grid;gap:14px;margin-top:8px;align-items:center}
@@ -90,7 +90,7 @@ button,.btn{font:inherit;color:inherit;cursor:pointer}
 /* names and titles: --n is the width in the tracing, --k the scale; at --k = 1/76.8 of --u they are as large as in print */
 .nm{display:block;width:calc(var(--n)*var(--k,.05px));height:auto;margin:0 auto;fill:currentColor;overflow:visible}
 .pair .nm,.sheet .nm,#end h2 .nm{fill:url(#ink)}
-.pair .nm{--k:calc(var(--u)*.0208)}.pair .el{padding:3px 0}.pair .el:first-child .nm{margin-bottom:4px}
+.pair .nm{--k:calc(var(--u)*.0208)}.pair .el{padding:3px 0}.pair .el:first-child .nm{margin-bottom:4px}.pair:last-child .el:first-child .nm{margin-bottom:calc(2.6*var(--u))}
 .sheet .nm{--k:.00182em}.sheet h3{padding:6px 0}
 .show h3 .nm,.show .who .nm{color:#980008}.show .who .nm[aria-label^=S]{color:#923015}
 .show .who .nm{--k:calc(var(--u)*.0165)}.show h3 .nm{--k:calc(var(--u)*.0142)}.show h3{padding:calc(.8*var(--u)) 0}
@@ -200,14 +200,15 @@ form .link{justify-self:center;margin-top:-14px}
 #petals{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 .js .up{opacity:0;transform:translateY(26px)}.js .up.in{opacity:1;transform:none;transition:opacity 1s,transform 1s}
 @media(min-width:760px){
- .pelmet{background-size:100% auto;aspect-ratio:1452/170}
+ .pelmet{background-size:100% auto;aspect-ratio:1452/236}
  .rolls{grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,80px)}
  .sc{align-self:start;padding-top:clamp(30px,6vh,70px)}
  .sheet .gods div{font-size:clamp(13px,1.5vw,16px)}
  .sheet h3{font-size:clamp(42px,5.4vw,58px)}.sheet strong{font-size:clamp(19px,2.1vw,24px)}
  .pick{grid-template-columns:repeat(4,1fr);max-width:820px}#one h3{height:112px}#one h3 .nm{--k:.066px}
 }
-@media(max-width:759px){.dark{padding-top:max(116px,27vw)!important;background-image:linear-gradient(#2a040855,#2a040833),url(img/velvet-m.webp)}}
+@media(max-width:759px){.dark{padding-top:calc(32.6vw + 18px)!important;background-image:linear-gradient(#2a040855,#2a040833),url(img/velvet-m.webp)}}
+@media(min-width:1150px){.pelmet{background-size:66.667% auto;aspect-ratio:2178/236}.dark{padding-top:calc(10.9vw + 30px)!important}}
 /* screens wider than the picture: the whole picture, once, between two open velvet curtains */
 @media(min-aspect-ratio:2/3){
  .stage{--w:min(100vw,max(64.7svh,430px));--h:calc(var(--w)*1.546)}
