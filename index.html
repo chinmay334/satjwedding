@@ -401,10 +401,13 @@ document.querySelectorAll('.heart').forEach(h=>{
  h.querySelector('.link').onclick=done;h.reset=()=>{n=0;h.classList.remove('done');paint()}});
 
 /* sound. The main music plays as a normal audio file, the surest way on phones (iPhones above all).
-   Each scene lays its own light music over it, in the same tempo and scale; small effects are made in the browser. */
+   Each event has its own piece, played by the same element: phones let an element that a tap has started go on to another file.
+   The letters add a light bansuri over the main music; small effects are made in the browser. */
 let ac,out,play=false,quiet=false,nz;const SA=138.6,LOOP=26.88,song=new Audio('audio/music.mp3');song.loop=true;song.preload='auto';song.volume=.75;song.setAttribute('playsinline','');
 /* Safari plays a file only from a host that can send parts of it. On a host that can't, hand it the whole file instead. */
-if(/^http/.test(location.protocol))fetch('audio/music.mp3',{headers:{Range:'bytes=0-1'}}).then(async r=>{if(r.status==206||!r.ok)return;const u=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'audio/mpeg'})),t=song.currentTime;song.src=u;if(t)song.currentTime=t;if(play&&!document.hidden)song.play()?.catch(()=>{})}).catch(()=>{});
+const files={music:'audio/music.mp3'},blob=async r=>URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'audio/mpeg'}));let now='music',spot=0;
+if(/^http/.test(location.protocol))fetch('audio/music.mp3',{headers:{Range:'bytes=0-1'}}).then(async r=>{if(r.status==206||!r.ok)return;files.music=await blob(r);if(now=='music')put('music',song.currentTime)}).catch(()=>{});
+const put=(n,t)=>{now=n;song.onloadedmetadata=()=>{song.onloadedmetadata=null;if(t)song.currentTime=t};song.src=files[n];if(play&&!document.hidden)song.play()?.catch(()=>{})};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 const boot=()=>{if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createGain();out.gain.value=1.5;const lim=ac.createDynamicsCompressor(),dl=ac.createDelay(1),fb=ac.createGain();dl.delayTime.value=.33;fb.gain.value=.3;out.connect(lim);out.connect(dl);dl.connect(fb).connect(dl);fb.connect(lim);lim.connect(ac.destination);
  nz=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
@@ -421,20 +424,26 @@ const fx={door:()=>air(90,420,1.8,.5,.7,.5),paper:()=>{air(1800,3800,1.900,.07,.
 /* scratching: grit that follows how fast the finger moves */
 let gr;const scratch=v=>wake(()=>{if(!gr){const n=ac.createBufferSource(),b=ac.createBiquadFilter(),h=ac.createBiquadFilter(),g=ac.createGain();n.buffer=nz;n.loop=true;b.type='bandpass';b.frequency.value=2600;b.Q.value=.7;h.type='highpass';h.frequency.value=900;g.gain.value=0;n.connect(b).connect(h).connect(g).connect(out);n.start();gr={b,g}}
  const t=ac.currentTime;gr.g.gain.cancelScheduledValues(t);gr.g.gain.setTargetAtTime(Math.min(.34,.07+v*.012),t,.012);gr.g.gain.setTargetAtTime(0,t+.06,.04);gr.b.frequency.setTargetAtTime(1900+Math.min(v,40)*55,t,.02)});
-/* the light layer of the scene on screen */
-const ORDER=['letter','dayro','mandap','letter','bhajan','utsav'],buf={};let want=null,cur=null;
+/* the music of the scene on screen: an event's own piece is fetched while the page before it is being read */
+const NEXT={music:'dayro',dayro:'mandap',mandap:'bhajan',bhajan:'utsav'},VOL=n=>n=='music'?.75:.95,getting={},getTrack=n=>files[n]?Promise.resolve(1):getting[n]??=fetch(`audio/event-${n}.mp3`).then(async r=>{if(!r.ok)throw 0;files[n]=await blob(r);return 1}).catch(()=>{delete getting[n]});
+let goal='music',wait,fade;
+const slide=(to,ms,then)=>{clearInterval(fade);const from=song.volume,t0=performance.now();fade=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);song.volume=from+(to-from)*k;if(k==1){clearInterval(fade);then?.()}},30)};
+const change=async()=>{const n=goal;if(!await getTrack(n)||goal!=n)return;if(now==n){slide(VOL(n),300);return}
+ slide(0,play&&!song.paused?450:1,()=>{if(goal!=n){change();return}if(now=='music')spot=song.currentTime;put(n,n=='music'?spot:0);lay();slide(VOL(n),n=='music'?900:250)})};
+const track=n=>{goal=n;clearTimeout(wait);wait=setTimeout(()=>{change();getTrack(n).then(()=>play&&NEXT[n]&&getTrack(NEXT[n]))},300)}; // a page only passed by a fast swipe keeps quiet
+const buf={};let want=null,cur=null;
 const fetchLayer=n=>buf[n]??=fetch(`audio/${n}.mp3`).then(r=>r.arrayBuffer()).then(a=>new Promise((y,x)=>ac.decodeAudioData(a,y,x))).catch(()=>{delete buf[n]});
 const drop=(c,k=.45)=>{if(!c)return;const t=ac.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,k);try{c.s.stop(t+k*6)}catch{}};
-const lay=async()=>{if(!ac)return;const n=play&&!document.hidden?want:null;if(cur&&cur.n!=n){drop(cur);cur=null}if(!n||cur)return;const b=await fetchLayer(n);if(!b||want!=n||!play||document.hidden||cur||ac.state!='running')return;
+const lay=async()=>{if(!ac)return;const n=play&&!document.hidden&&now=='music'?want:null;if(cur&&cur.n!=n){drop(cur);cur=null}if(!n||cur)return;const b=await fetchLayer(n);if(!b||want!=n||!play||document.hidden||cur||now!='music'||ac.state!='running')return;
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=.2+LOOP;g.gain.value=0;s.connect(g).connect(ac.destination);const t=ac.currentTime+.05,o=(song.currentTime+.05)%LOOP;s.start(t,.2+o);g.gain.setTargetAtTime(1,t,.7);cur={n,s,g,t,o}};
-const scene=n=>{want=n;if(ac&&n){fetchLayer(n);const k=ORDER[ORDER.indexOf(n)+1];if(k)fetchLayer(k)}lay()};
+const scene=n=>{want=n=='letter'?n:null;if(ac&&want)fetchLayer(n);track(n&&n!='letter'?n:'music');lay()};
 setInterval(()=>{if(!play||!ac||document.hidden)return;if(cur){let d=((cur.o+ac.currentTime-cur.t)-song.currentTime)%LOOP;if(d>LOOP/2)d-=LOOP;if(d<-LOOP/2)d+=LOOP;if(Math.abs(d)>.07&&!song.seeking){drop(cur,.08);cur=null}}lay()},3000);
 const mark=on=>{$('snd').setAttribute('aria-pressed',on)};
 song.addEventListener('playing',()=>{mark(true);lay()});song.addEventListener('pause',()=>{mark(false);lay()});
 const music=on=>{play=on;if(!on){song.pause();lay();return}const p=song.play();p&&p.catch(()=>{})};
 /* some phones refuse the first try: ask again on the next touches until it really plays */
 for(const k of['touchend','click'])document.addEventListener(k,()=>{if(play&&song.paused&&!document.hidden)song.play()?.catch(()=>{});if(ac&&!quiet&&ac.state!='running'&&!document.hidden)ac.resume().catch(()=>{})},{capture:true,passive:true});
-$('snd').onclick=()=>{const on=song.paused;quiet=!on;music(on);if(on)boot()};
+$('snd').onclick=()=>{const on=!play||song.paused;quiet=!on;music(on);if(on)boot()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){song.pause();lay();ac?.suspend()}else{ac?.resume().catch(()=>{});if(play)song.play()?.catch(()=>{})}});
 document.addEventListener('click',e=>{if(e.target.closest('.btn,.link,.opts label,#cue')&&!e.target.closest('#save,#send,#th-wa,#showr'))fx.tap()});
 const ear=new IntersectionObserver(l=>l.forEach(e=>{const n=e.target.matches('.chap')?'letter':e.target.matches('.show')?e.target.querySelector('.art').dataset.live:null;if(e.isIntersecting)scene(n)}),{rootMargin:'-50% 0px -50% 0px'});
