@@ -22,7 +22,7 @@ void main(){
   vec2 id=c+vec2(low*.37,low*.5);float a=.13*swing(h(id+3.)*6.28);
   for(int i=0;i<4;i++){vec2 e=(id-uK[i].xy);a+=uK[i].w*.4*step(dot(e,e),.01);}
   a*=m;float s=sin(a),k=cos(a);vec2 r=vec2(k*d.x-s*d.y,s*d.x+k*d.y)/u+o;
-  gl_FragColor=vec4(texture2D(uP,r).rgb,1.);return;}
+  vec3 D=texture2D(uP,r).rgb;gl_FragColor=D.r+D.g+D.b<.012?vec4(0.):vec4(D,1.);return;}
  vec2 w=vec2(v.x*uX,v.y);if(uC>.5){float m=mod(.5+(v.x-.5)*uX+4.,2.);w.x=1.-abs(1.-m);}vec2 p=w*uS;
  float mx=clamp(w.x*.5,.0008,.4992);
  vec3 A=texture2D(uM,vec2(mx,w.y)).rgb,B=texture2D(uM,vec2(mx+.5,w.y)).rgb;
@@ -35,6 +35,7 @@ void main(){
  float f=B.g;off.x+=f*(1.1*sin(t*7.3+p.x*.4+p.y*.22)+.7*sin(t*11.9+p.y*.35));off.y+=f*1.1*sin(t*5.7+p.x*.3);
  float wa=B.r;off.x+=wa*.9*sin(p.y*.35-t*7.);
  vec2 q=(p-off)/uS;vec4 c=texture2D(uP,vec2(q.x,q.y));
+ if(c.r+c.g+c.b<.012){gl_FragColor=vec4(0.);return;} /* a phone short of memory hands back black: let the still picture show instead */
  if(wa>.02){float s=n(vec2(p.x*.55,p.y*.075-t*2.6)),s2=n(vec2(p.x*1.1+9.,p.y*.16-t*4.3));
   c.rgb+=wa*(vec3(.62,.68,.7)*smoothstep(.5,.85,s*.6+s2*.45)-vec3(.13,.1,.08)*smoothstep(.5,.2,s));}
  float fl=.5+.5*sin(t*6.1+p.x*.13)*sin(t*3.7+p.y*.11);
@@ -49,17 +50,17 @@ let slow = 1, half = false;
 class Live {
  constructor(el) {this.el = el; this.kind = el.dataset.live; this.k = []; this.on = false}
  async start() {
-  if (this.on || this.dead) return; this.on = true;
+  if (this.on || this.dead) return; this.on = true; const my = this.turn = (this.turn || 0) + 1;
   try {
    const img = this.el.querySelector('img'), door = this.kind == 'door', pel = this.kind == 'pelmet';
    const src = door ? 'img/bells.webp' : pel ? 'img/pelmet.webp' : null;
    const pic = src ? await load(src) : (img.loading = 'eager', await img.decode(), img);
    const map = door ? null : await load(`img/live-${this.kind}.png`);
-   if (!this.on) return;
+   if (!this.on || my != this.turn) return;
    const c = this.c = document.createElement('canvas'); c.className = 'live'; c.setAttribute('aria-hidden', 'true');
    const gl = this.gl = c.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'low-power'});
    if (!gl) throw 0;
-   c.addEventListener('webglcontextlost', e => {e.preventDefault(); this.stop()});
+   c.addEventListener('webglcontextlost', e => {e.preventDefault(); if (this.c == c) this.stop()});
    const sh = (t, s) => {const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o};
    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -69,12 +70,13 @@ class Live {
     gl.texImage2D(gl.TEXTURE_2D, 0, mul && !pel ? gl.RGB : gl.RGBA, mul && !pel ? gl.RGB : gl.RGBA, gl.UNSIGNED_BYTE, im);
     for (const [k, w] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, w)};
    tex(0, pic, true); if (map) tex(1, map, false);
+   if (gl.getError() || gl.isContextLost()) throw Error('no room for the picture');
    const U = this.U = n => gl.getUniformLocation(pr, n);
    gl.uniform1i(U('uP'), 0); gl.uniform1i(U('uM'), 1); gl.uniform1f(U('uO'), door ? 1 : 0); gl.uniform1f(U('uC'), door || pel ? 0 : 1);
    gl.uniform2f(U('uS'), pel ? 1452 : 726, pel ? 170 : 1122); this.S = pel ? [1452, 170] : [726, 1122];
    this.uT = U('uT'); this.uK = U('uK[0]'); this.uX = U('uX'); this.uG = U('uG');
    this.size(); this.el.append(c); this.draw(performance.now()); live.add(this); go();
-  } catch (e) {this.dead = true; this.stop(); console.info('still picture kept:', this.kind, String(e.message || e))}
+  } catch (e) {if (my != this.turn) return; this.dead = true; this.stop(); console.info('still picture kept:', this.kind, String(e.message || e))}
  }
  size() {
   const w = this.el.offsetWidth, h = this.el.offsetHeight; if (!w || !h) return;
@@ -86,6 +88,8 @@ class Live {
  draw(now) {
   const r = this.el.getBoundingClientRect(), gl = this.gl, H = innerHeight; if (r.bottom < 0 || r.top > H || !this.w) return;
   if (Math.abs(this.w - this.el.offsetWidth) > 1 || Math.abs(this.h - this.el.offsetHeight) > 1) this.size();
+  if (gl.isContextLost()) {this.stop(); return}
+  gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   if (this.kind != 'door' && this.kind != 'pelmet') { /* only the band on screen, with room for a scroll */
    const s = this.c.height / r.height, a = Math.max(0, -r.top - 260), b = Math.min(r.height, H - r.top + 260);
    gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((r.height - b) * s), this.c.width, Math.ceil((b - a) * s))}
@@ -115,7 +119,7 @@ const frame = t => {
 const go = () => {if (!run) {run = true; prev = performance.now(); requestAnimationFrame(frame)}};
 const all = [...document.querySelectorAll('[data-live]')].map(e => e._live = new Live(e));
 if (!calm) {
- const io = new IntersectionObserver(l => l.forEach(e => {const v = e.target._live; e.isIntersecting ? v.start() : v.stop()}), {rootMargin: '45% 0px'});
+ const io = new IntersectionObserver(l => l.forEach(e => {const v = e.target._live; e.isIntersecting ? v.start() : v.stop()}), {rootMargin: '20% 0px'});
  all.forEach(v => io.observe(v.el));
 }
 /* tap a painted bell and it rings */

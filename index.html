@@ -12,6 +12,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7e3c3">
 <link rel="icon" href="img/sa.webp">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bellefair&family=Elsie:wght@400;900&family=Elsie+Swash+Caps&display=swap">
@@ -65,6 +66,8 @@ button,.btn{font:inherit;color:inherit;cursor:pointer}
    --w is the painted picture's width; --u is one hundredth of it, and every size in a scene follows it */
 .stage{--w:100vw;--u:calc(var(--w)/100);--h:clamp(154.5vw,100svh,177vw);position:relative;overflow:clip;width:100%;height:var(--h);background:#f6dcb6;text-align:center;display:grid;place-items:center}
 .art{position:absolute;inset:0}.art img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+/* a small copy of each painting lies underneath, so a slow or full phone never shows an empty or dark screen */
+.art[data-live=home]{background:#f6dcb6 url(img/home-540.webp) 0 0/100% 100%}.art[data-live=dayro]{background:#f6dcb6 url(img/dayro-540.webp) 0 0/100% 100%}.art[data-live=mandap]{background:#f6dcb6 url(img/mandap-540.webp) 0 0/100% 100%}.art[data-live=bhajan]{background:#f6dcb6 url(img/bhajan-540.webp) 0 0/100% 100%}.art[data-live=utsav]{background:#f6dcb6 url(img/utsav-540.webp) 0 0/100% 100%}
 .live{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stage .txt{position:relative;z-index:2;pointer-events:none}.stage .txt :is(a,button,canvas){pointer-events:auto}
 #hero{padding-top:calc(16*var(--u))}
@@ -161,7 +164,7 @@ form .link{justify-self:center;margin-top:-14px}
 
 /* diya */
 #days .intro{position:relative;z-index:2;padding-bottom:70px}
-#days::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 330px,#12010300 60px,#120103d9 330px);transition:opacity 2.4s}
+#days::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 330px,#4a080d00 60px,#4a080dd9 330px);transition:opacity 2.4s}
 #days.lit::before{opacity:0}
 #days .shows{z-index:2;position:relative}
 #diya{position:relative;display:block;width:min(390px,88vw);aspect-ratio:1;margin:18px auto 6px;background:none;border:0;padding:0;border-radius:50%}
@@ -461,9 +464,30 @@ const slug=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' a
 const make=()=>{const base=$('m-base').value.trim().split('#')[0],ul=$('m-out');ul.replaceChildren();$('m-say').textContent='';
  for(const n of $('m-names').value.split('\n').map(x=>x.trim()).filter(Boolean)){const li=document.createElement('li'),b=document.createElement('b'),k=slug(n);b.textContent=n;li.append(b);
   if(!k){const e=document.createElement('span');e.textContent='Please write this name in English letters.';li.append(e);ul.append(li);continue}
-  const text=`Dear ${n},\nWith joyous hearts, we invite you to the weddings of Sanket & Anjali and Trushna & Jay.\nOpen your invitation: ${base}#dear-${k}`;
-  const c=document.createElement('button');c.type='button';c.className='btn';c.textContent='Copy message';c.onclick=async()=>{try{await navigator.clipboard.writeText(text);$('m-say').textContent=`Copied the message for ${n}.`}catch{$('m-say').textContent=text}};
-  const a=document.createElement('a');a.className='btn lite';a.target='_blank';a.rel='noopener';a.textContent='WhatsApp';a.href='https://wa.me/?text='+encodeURIComponent(text);li.append(c,a);ul.append(li)}};
+  const link=`${base}#dear-${k}`,text=`|| Shree Ganeshay Namah ||
+
+Dear ${n}, 🙏
+
+With the blessings of our elders and hearts full of joy, we warmly invite you and your loved ones to celebrate two beautiful new beginnings in our family.
+
+💞 *Sanket & Anjali*
+Dayro: 10 February 2027
+Wedding: 12 February 2027
+
+💞 *Trushna & Jay*
+Bhajan Jamming: 13 February 2027
+Wedding: 15 February 2027
+
+Your presence and blessings will make our celebration complete. We have prepared a special invitation just for you. Please open it here:
+${link}
+
+We look forward to welcoming you with love! 🌸
+
+Warm regards,
+Prajapati Families`;
+  const cp=(name,what,said,cls)=>{const c=document.createElement('button');c.type='button';c.className=cls;c.textContent=name;c.onclick=async()=>{try{await navigator.clipboard.writeText(what);$('m-say').textContent=said}catch{$('m-say').textContent=what}};return c};
+  const c=cp('Copy link only',link,`Copied the link for ${n}.`,'btn'),d=cp('Copy message',text,`Copied the message for ${n}.`,'btn lite');
+  const a=document.createElement('a');a.className='btn lite';a.target='_blank';a.rel='noopener';a.textContent='WhatsApp';a.href='https://wa.me/?text='+encodeURIComponent(text);li.append(c,d,a);ul.append(li)}};
 $('m-names').oninput=$('m-base').oninput=make;
 $('m-close').onclick=()=>{$('maker').hidden=true};if(location.hash=='#make-links')$('maker').hidden=false;
 
